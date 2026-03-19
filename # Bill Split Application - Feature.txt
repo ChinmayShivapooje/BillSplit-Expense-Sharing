@@ -1,0 +1,1333 @@
+# Bill Split Application - Feature List
+
+## 🎯 Core Features (Must Have)
+
+### 1. User Management
+- User registration and login
+- Profile management (name, email, phone)
+
+### 2. Group Management
+- Create groups (e.g., "Roommates", "Trip to Goa", "Office Lunch")
+- Add/remove members to groups
+- View all groups user is part of
+- Group details and member list
+
+### 3. Expense Management
+- Add new expense with:
+  - Amount
+  - Description
+  - Date
+  - Paid by (which member)
+  - Split among (select members)
+- Split types:
+  - *Equal split* - divide equally among selected members
+  - *Exact amounts* - specify exact amount for each person
+  - *Percentage split* - split by percentage
+- Edit/delete expenses
+- View expense history with filters (by date, group, member)
+
+### 4. Settlement & Balance
+- Dashboard showing:
+  - Total amount you owe
+  - Total amount owed to you
+  - Net balance
+- Group-wise balance breakdown
+- "Who owes whom" - clear visualization of debts
+- Settle up feature to record payments between members
+- Settlement history
+
+### 5. Notifications
+- Expense added notifications
+- Payment reminders
+- Settlement confirmations
+
+---
+
+## 🚀 Additional Features (Nice to Have)
+
+### 6. Advanced Split Options
+- Split by shares/ratios
+- Item-wise split (for restaurant bills)
+- Tax and tip calculation
+
+### 7. Categories & Tags
+- Categorize expenses (Food, Transport, Shopping, Entertainment, etc.)
+- Add custom tags
+- Category-wise expense reports
+
+### 8. Reports & Analytics
+- Monthly/weekly expense summary
+- Group spending charts
+- Category-wise breakdown (pie charts)
+- Export expense data (PDF/Excel)
+
+### 9. Multi-Currency Support
+- Add expenses in different currencies
+- Automatic currency conversion
+- Display in user's preferred currency
+
+### 10. Payment Integration
+- Direct payment links (UPI, PayPal, etc.)
+- Payment tracking status
+
+---
+
+## 📱 UI/UX Features
+
+- Responsive design (mobile & desktop friendly)
+- Dark/light mode
+- Search and filter expenses
+- Quick add expense button
+- Activity feed showing recent group activities
+
+---
+
+## 🛠 Technical Features
+
+- RESTful API architecture
+- Database: MySQL/PostgreSQL
+- JWT-based authentication
+- Input validation and error handling
+- Logging and monitoring
+
+---
+
+## 📊 Recommended MVP (Minimum Viable Product) for Your Project
+
+*Start with these to have a complete working application:*
+
+1. ✅ User Registration & Login
+2. ✅ Create & Manage Groups
+3. ✅ Add Expenses (equal split)
+4. ✅ View Balances (who owes whom)
+5. ✅ Settle Up payments
+6. ✅ Expense History
+
+*Then add these if time permits:*
+- Unequal/percentage splits
+- Categories
+- Basic dashboard with charts
+- Notifications
+
+This gives you a solid, demonstrable project that covers full-stack development! 🎓
+
+
+
+# Bill Split Application - Database Schema Design
+
+## 📊 Database Tables
+
+### 1. **users**
+Stores user information and login credentials.
+
+| Column Name | Data Type | Constraints | Description |
+|------------|-----------|-------------|-------------|
+| user_id | BIGINT | PRIMARY KEY, AUTO_INCREMENT | Unique user identifier |
+| username | VARCHAR(50) | UNIQUE, NOT NULL | Username for login |
+| email | VARCHAR(100) | UNIQUE, NOT NULL | User email |
+| password | VARCHAR(255) | NOT NULL | Encrypted password |
+| full_name | VARCHAR(100) | NOT NULL | User's full name |
+| phone | VARCHAR(15) | | Phone number |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Account creation time |
+| updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP ON UPDATE | Last update time |
+
+---
+
+### 2. **groups**
+Stores group information (like "Roommates", "Trip").
+
+| Column Name | Data Type | Constraints | Description |
+|------------|-----------|-------------|-------------|
+| group_id | BIGINT | PRIMARY KEY, AUTO_INCREMENT | Unique group identifier |
+| group_name | VARCHAR(100) | NOT NULL | Name of the group |
+| description | TEXT | | Group description |
+| created_by | BIGINT | FOREIGN KEY → users(user_id) | User who created the group |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Group creation time |
+| updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP ON UPDATE | Last update time |
+
+---
+
+### 3. **group_members**
+Junction table for many-to-many relationship between users and groups.
+
+| Column Name | Data Type | Constraints | Description |
+|------------|-----------|-------------|-------------|
+| member_id | BIGINT | PRIMARY KEY, AUTO_INCREMENT | Unique member entry ID |
+| group_id | BIGINT | FOREIGN KEY → groups(group_id) | Reference to group |
+| user_id | BIGINT | FOREIGN KEY → users(user_id) | Reference to user |
+| joined_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | When user joined group |
+| is_active | BOOLEAN | DEFAULT TRUE | Is member active in group |
+
+**Unique Constraint:** (group_id, user_id) - A user can't be added twice to the same group
+
+---
+
+### 4. **expenses**
+Stores expense details.
+
+| Column Name | Data Type | Constraints | Description |
+|------------|-----------|-------------|-------------|
+| expense_id | BIGINT | PRIMARY KEY, AUTO_INCREMENT | Unique expense identifier |
+| group_id | BIGINT | FOREIGN KEY → groups(group_id) | Group this expense belongs to |
+| description | VARCHAR(255) | NOT NULL | What the expense was for |
+| total_amount | DECIMAL(10,2) | NOT NULL | Total expense amount |
+| paid_by | BIGINT | FOREIGN KEY → users(user_id) | User who paid the bill |
+| expense_date | DATE | NOT NULL | Date of expense |
+| category | VARCHAR(50) | | Category (Food, Travel, etc.) |
+| split_type | ENUM('EQUAL', 'EXACT', 'PERCENTAGE') | DEFAULT 'EQUAL' | How to split the bill |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Record creation time |
+| updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP ON UPDATE | Last update time |
+
+---
+
+### 5. **expense_splits**
+Stores how much each member owes for an expense.
+
+| Column Name | Data Type | Constraints | Description |
+|------------|-----------|-------------|-------------|
+| split_id | BIGINT | PRIMARY KEY, AUTO_INCREMENT | Unique split identifier |
+| expense_id | BIGINT | FOREIGN KEY → expenses(expense_id) | Reference to expense |
+| user_id | BIGINT | FOREIGN KEY → users(user_id) | User who owes money |
+| amount_owed | DECIMAL(10,2) | NOT NULL | Amount this user owes |
+| is_paid | BOOLEAN | DEFAULT FALSE | Has this been settled |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Record creation time |
+
+---
+
+### 6. **settlements**
+Records when members settle their debts.
+
+| Column Name | Data Type | Constraints | Description |
+|------------|-----------|-------------|-------------|
+| settlement_id | BIGINT | PRIMARY KEY, AUTO_INCREMENT | Unique settlement identifier |
+| group_id | BIGINT | FOREIGN KEY → groups(group_id) | Group where settlement occurred |
+| paid_by | BIGINT | FOREIGN KEY → users(user_id) | User who paid |
+| paid_to | BIGINT | FOREIGN KEY → users(user_id) | User who received payment |
+| amount | DECIMAL(10,2) | NOT NULL | Amount settled |
+| settlement_date | DATE | NOT NULL | Date of settlement |
+| notes | TEXT | | Optional notes |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Record creation time |
+
+---
+
+## 🔗 Entity Relationships
+
+```
+users (1) ←→ (M) group_members (M) ←→ (1) groups
+users (1) ←→ (M) expenses [paid_by]
+expenses (1) ←→ (M) expense_splits (M) ←→ (1) users
+users (1) ←→ (M) settlements [paid_by]
+users (1) ←→ (M) settlements [paid_to]
+groups (1) ←→ (M) expenses
+groups (1) ←→ (M) settlements
+```
+
+---
+
+## 📝 SQL Create Statements
+
+```sql
+-- Create users table
+CREATE TABLE users (
+    user_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    phone VARCHAR(15),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Create groups table
+CREATE TABLE groups (
+    group_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    group_name VARCHAR(100) NOT NULL,
+    description TEXT,
+    created_by BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (created_by) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- Create group_members table
+CREATE TABLE group_members (
+    member_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    group_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT TRUE,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    UNIQUE KEY unique_group_user (group_id, user_id)
+);
+
+-- Create expenses table
+CREATE TABLE expenses (
+    expense_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    group_id BIGINT NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    total_amount DECIMAL(10,2) NOT NULL,
+    paid_by BIGINT NOT NULL,
+    expense_date DATE NOT NULL,
+    category VARCHAR(50),
+    split_type ENUM('EQUAL', 'EXACT', 'PERCENTAGE') DEFAULT 'EQUAL',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE,
+    FOREIGN KEY (paid_by) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- Create expense_splits table
+CREATE TABLE expense_splits (
+    split_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    expense_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    amount_owed DECIMAL(10,2) NOT NULL,
+    is_paid BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (expense_id) REFERENCES expenses(expense_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- Create settlements table
+CREATE TABLE settlements (
+    settlement_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    group_id BIGINT NOT NULL,
+    paid_by BIGINT NOT NULL,
+    paid_to BIGINT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    settlement_date DATE NOT NULL,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE,
+    FOREIGN KEY (paid_by) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (paid_to) REFERENCES users(user_id) ON DELETE CASCADE
+);
+```
+
+---
+
+## 💡 Key Design Decisions
+
+1. **Decimal(10,2)** for money - Stores amounts up to 99,999,999.99 with 2 decimal precision
+2. **Cascading Deletes** - When a user/group is deleted, related records are automatically removed
+3. **Timestamps** - Track when records are created and updated
+4. **Boolean flags** - `is_paid`, `is_active` for easy status tracking
+5. **Separate expense_splits** - Allows flexible splitting logic and individual payment tracking
+
+---
+
+## 🎯 Example Queries You'll Need
+
+**Get user's balance in a group:**
+```sql
+SELECT 
+    SUM(CASE WHEN e.paid_by = ? THEN es.amount_owed ELSE 0 END) as total_lent,
+    SUM(CASE WHEN es.user_id = ? AND e.paid_by != ? THEN es.amount_owed ELSE 0 END) as total_owed
+FROM expense_splits es
+JOIN expenses e ON es.expense_id = e.expense_id
+WHERE e.group_id = ? AND es.is_paid = FALSE;
+```
+
+**Get all expenses for a group:**
+```sql
+SELECT e.*, u.full_name as paid_by_name
+FROM expenses e
+JOIN users u ON e.paid_by = u.user_id
+WHERE e.group_id = ?
+ORDER BY e.expense_date DESC;
+```
+
+This schema is ready to use! 🚀
+
+# Spring Boot Project Setup & Structure
+
+## 🛠️ Step 1: Create Spring Boot Project
+
+### Using Spring Initializr (https://start.spring.io/)
+
+**Project Settings:**
+- **Project:** Maven
+- **Language:** Java
+- **Spring Boot:** 3.2.0 (or latest stable)
+- **Packaging:** Jar
+- **Java:** 17
+
+**Project Metadata:**
+- **Group:** com.billsplit
+- **Artifact:** billsplit-backend
+- **Name:** billsplit-backend
+- **Package name:** com.billsplit.backend
+
+**Dependencies to Add:**
+- Spring Web
+- Spring Data JPA
+- MySQL Driver
+- Spring Security
+- Spring Boot DevTools
+- Validation
+
+Click **Generate** and extract the zip file.
+
+---
+
+## 📁 Project Structure
+
+```
+billsplit-backend/
+│
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/
+│   │   │       └── billsplit/
+│   │   │           └── backend/
+│   │   │               ├── BillsplitBackendApplication.java
+│   │   │               │
+│   │   │               ├── config/
+│   │   │               │   ├── SecurityConfig.java
+│   │   │               │   └── CorsConfig.java
+│   │   │               │
+│   │   │               ├── controller/
+│   │   │               │   ├── AuthController.java
+│   │   │               │   ├── UserController.java
+│   │   │               │   ├── GroupController.java
+│   │   │               │   ├── ExpenseController.java
+│   │   │               │   └── SettlementController.java
+│   │   │               │
+│   │   │               ├── model/
+│   │   │               │   ├── User.java
+│   │   │               │   ├── Group.java
+│   │   │               │   ├── GroupMember.java
+│   │   │               │   ├── Expense.java
+│   │   │               │   ├── ExpenseSplit.java
+│   │   │               │   └── Settlement.java
+│   │   │               │
+│   │   │               ├── repository/
+│   │   │               │   ├── UserRepository.java
+│   │   │               │   ├── GroupRepository.java
+│   │   │               │   ├── GroupMemberRepository.java
+│   │   │               │   ├── ExpenseRepository.java
+│   │   │               │   ├── ExpenseSplitRepository.java
+│   │   │               │   └── SettlementRepository.java
+│   │   │               │
+│   │   │               ├── service/
+│   │   │               │   ├── UserService.java
+│   │   │               │   ├── GroupService.java
+│   │   │               │   ├── ExpenseService.java
+│   │   │               │   └── SettlementService.java
+│   │   │               │
+│   │   │               ├── dto/
+│   │   │               │   ├── request/
+│   │   │               │   │   ├── LoginRequest.java
+│   │   │               │   │   ├── RegisterRequest.java
+│   │   │               │   │   ├── CreateGroupRequest.java
+│   │   │               │   │   ├── AddExpenseRequest.java
+│   │   │               │   │   └── SettleUpRequest.java
+│   │   │               │   │
+│   │   │               │   └── response/
+│   │   │               │       ├── UserResponse.java
+│   │   │               │       ├── GroupResponse.java
+│   │   │               │       ├── ExpenseResponse.java
+│   │   │               │       └── BalanceResponse.java
+│   │   │               │
+│   │   │               ├── exception/
+│   │   │               │   ├── GlobalExceptionHandler.java
+│   │   │               │   ├── ResourceNotFoundException.java
+│   │   │               │   └── BadRequestException.java
+│   │   │               │
+│   │   │               └── util/
+│   │   │                   └── BalanceCalculator.java
+│   │   │
+│   │   └── resources/
+│   │       ├── application.properties
+│   │       └── application-dev.properties
+│   │
+│   └── test/
+│       └── java/
+│           └── com/
+│               └── billsplit/
+│                   └── backend/
+│                       └── BillsplitBackendApplicationTests.java
+│
+├── pom.xml
+└── README.md
+```
+
+---
+
+## 📄 Configuration Files
+
+### `pom.xml`
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.0</version>
+        <relativePath/>
+    </parent>
+    
+    <groupId>com.billsplit</groupId>
+    <artifactId>billsplit-backend</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>billsplit-backend</name>
+    <description>Bill Split Application Backend</description>
+    
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+    
+    <dependencies>
+        <!-- Spring Boot Web -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        
+        <!-- Spring Data JPA -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        
+        <!-- MySQL Driver -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        
+        <!-- Spring Security -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        
+        <!-- Validation -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        
+        <!-- DevTools -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+        
+        <!-- Test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+```
+
+---
+
+### `application.properties`
+
+```properties
+# Application Name
+spring.application.name=billsplit-backend
+
+# Server Port
+server.port=8080
+
+# Database Configuration
+spring.datasource.url=jdbc:mysql://localhost:3306/billsplit_db?createDatabaseIfNotExist=true
+spring.datasource.username=root
+spring.datasource.password=your_password
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# JPA/Hibernate Configuration
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+spring.jpa.properties.hibernate.format_sql=true
+
+# Session Configuration
+server.servlet.session.timeout=30m
+server.servlet.session.cookie.http-only=true
+server.servlet.session.cookie.secure=false
+
+# Logging
+logging.level.org.springframework.security=DEBUG
+logging.level.com.billsplit.backend=DEBUG
+```
+
+---
+
+## 🎯 Layer Responsibilities
+
+### 1. **Controller Layer** (`controller/`)
+- Handle HTTP requests
+- Validate input
+- Call service methods
+- Return HTTP responses
+- Example: `@RestController`, `@GetMapping`, `@PostMapping`
+
+### 2. **Service Layer** (`service/`)
+- Business logic
+- Transaction management
+- Coordinate between repositories
+- Example: `@Service`, `@Transactional`
+
+### 3. **Repository Layer** (`repository/`)
+- Database operations
+- Extend JpaRepository
+- Custom queries with `@Query`
+- Example: `@Repository`, `extends JpaRepository`
+
+### 4. **Model Layer** (`model/`)
+- Entity classes mapped to database tables
+- Use `@Entity`, `@Table`, `@Id`, etc.
+- Relationships: `@OneToMany`, `@ManyToOne`
+
+### 5. **DTO Layer** (`dto/`)
+- Data Transfer Objects
+- Separate request and response objects
+- Validation annotations: `@NotNull`, `@Size`, `@Email`
+
+### 6. **Config Layer** (`config/`)
+- Security configuration
+- CORS settings
+- Bean definitions
+
+### 7. **Exception Layer** (`exception/`)
+- Custom exceptions
+- Global exception handler with `@ControllerAdvice`
+
+---
+
+## 🚀 Main Application Class
+
+```java
+package com.billsplit.backend;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class BillsplitBackendApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(BillsplitBackendApplication.class, args);
+    }
+}
+```
+
+---
+
+## 📦 API Endpoints Overview
+
+| Module | Endpoint | Method | Description |
+|--------|----------|--------|-------------|
+| **Auth** | `/api/auth/register` | POST | Register new user |
+| | `/api/auth/login` | POST | Login user |
+| | `/api/auth/logout` | POST | Logout user |
+| **User** | `/api/users/profile` | GET | Get user profile |
+| | `/api/users/profile` | PUT | Update profile |
+| **Group** | `/api/groups` | GET | Get all user groups |
+| | `/api/groups` | POST | Create new group |
+| | `/api/groups/{id}` | GET | Get group details |
+| | `/api/groups/{id}/members` | POST | Add member to group |
+| | `/api/groups/{id}/members/{userId}` | DELETE | Remove member |
+| **Expense** | `/api/expenses` | POST | Add new expense |
+| | `/api/expenses/{groupId}` | GET | Get group expenses |
+| | `/api/expenses/{id}` | PUT | Update expense |
+| | `/api/expenses/{id}` | DELETE | Delete expense |
+| **Balance** | `/api/balance/group/{groupId}` | GET | Get group balances |
+| | `/api/balance/user` | GET | Get user's total balance |
+| **Settlement** | `/api/settlements` | POST | Record settlement |
+| | `/api/settlements/{groupId}` | GET | Get settlement history |
+
+---
+
+## ✅ Next Steps
+
+1. Set up MySQL database
+2. Update `application.properties` with your database credentials
+3. Run the application: `mvn spring-boot:run`
+4. Test with: http://localhost:8080
+
+Ready to move to **React Frontend Structure**? 🚀
+
+
+
+
+
+
+
+
+🧩 1️⃣ Base Configuration
+
+Base URL: http://localhost:8080
+
+Default Header:
+
+Content-Type: application/json
+
+
+Auth: Use Bearer Token (after login)
+
+🧍‍♂️ 2️⃣ Register User
+
+Endpoint:
+
+POST /api/auth/register
+
+
+Body (JSON):
+
+{
+  "fullName": "Test User",
+  "username": "testuser",
+  "email": "test@example.com",
+  "password": "P@ssw0rd"
+}
+
+
+Expected Response:
+
+{
+  "message": "User registered successfully"
+}
+
+
+or possibly a token if auto-login is configured.
+
+🔑 3️⃣ Login
+
+Endpoint:
+
+POST /api/auth/login
+
+
+Body (JSON):
+
+{
+  "username": "testuser",
+  "password": "P@ssw0rd"
+}
+
+
+Expected Response:
+
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+}
+
+
+📌 Copy this token — you’ll need it for all further requests.
+In Postman, go to the Authorization tab → Type: Bearer Token → Paste token.
+
+👥 4️⃣ Create Group
+
+Endpoint:
+
+POST /api/groups
+
+
+Headers:
+Authorization: Bearer <your_token>
+
+Body (JSON):
+
+{
+  "groupName": "Trip to Goa",
+  "description": "Beach vacation with friends"
+}
+
+
+Expected Response:
+
+{
+  "id": 1,
+  "groupName": "Trip to Goa",
+  "description": "Beach vacation with friends",
+  "members": []
+}
+
+➕ 5️⃣ Add Member to Group
+
+Endpoint:
+
+POST /api/groups/{groupId}/members
+
+
+Body (JSON):
+
+{
+  "userId": 2
+}
+
+
+Expected Response:
+
+{
+  "message": "Member added successfully"
+}
+
+💸 6️⃣ Create Expense
+
+Endpoint:
+
+POST /api/expenses
+
+
+Body (JSON):
+
+{
+  "description": "Dinner at Cafe",
+  "amount": 2000,
+  "paidBy": 1,
+  "groupId": 1,
+  "splitType": "EQUAL",
+  "splits": [
+    { "userId": 1, "amount": 1000 },
+    { "userId": 2, "amount": 1000 }
+  ]
+}
+
+
+Expected Response:
+
+{
+  "id": 5,
+  "description": "Dinner at Cafe",
+  "amount": 2000,
+  "splitType": "EQUAL",
+  "group": { "id": 1 },
+  "createdBy": { "id": 1 }
+}
+
+📜 7️⃣ Get All Expenses (of Group)
+
+Endpoint:
+
+GET /api/expenses/group/{groupId}
+
+
+Expected Response:
+
+[
+  {
+    "id": 5,
+    "description": "Dinner at Cafe",
+    "amount": 2000,
+    "splitType": "EQUAL"
+  }
+]
+
+⚖️ 8️⃣ Get User Balance Summary
+
+Endpoint:
+
+GET /api/expenses/user/{userId}/balance
+
+
+Expected Response:
+
+{
+  "userId": 1,
+  "totalOwes": 1000,
+  "totalOwed": 500
+}
+
+🧾 9️⃣ Fetch Groups (User Belongs To)
+
+Endpoint:
+
+GET /api/groups/user/{userId}
+
+
+Expected Response:
+
+[
+  {
+    "groupId": 1,
+    "groupName": "Trip to Goa",
+    "membersCount": 5
+  }
+]
+
+❌ 🔟 Delete Expense (Admin/Owner only)
+
+Endpoint:
+
+DELETE /api/expenses/{expenseId}
+
+
+Expected Response:
+
+{
+  "message": "Expense deleted successfully"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+1. Spring Boot Concepts Used
+
+JWT Authentication
+
+Password encryption (BCrypt)
+
+Custom user details
+
+Role-based security
+
+Exception handling
+
+DTOs
+
+Service-Repository architecture
+
+MySQL + JPA
+
+Error handling
+
+Transaction management
+
+Business logic
+
+Expense splitting logic
+
+2. React Concepts Used
+
+Context API for authentication
+
+Axios instance
+
+Protected routes
+
+Dynamic form handling
+
+State management
+
+API integration
+
+Components structure
+
+Conditional rendering
+
+Splitting logic UI
+
+Expense calculations
+
+3. Important Logic / Algorithms
+
+Equal split
+
+Percentage split
+
+Custom split
+
+Balance calculation
+
+"Who owes whom" algorithm
+
+Settlement logic
+
+Group membership validation
+
+Expense mapping
+
+4. Architecture Explanation
+
+Layered architecture
+
+Flow diagrams
+
+Sequence diagrams
+
+API flow
+
+Request–response lifecycle
+
+
+
+
+
+
+
+
+
+
+
+✅ BILL SPLIT APPLICATION – COMPLETE PROJECT EXPLANATION
+
+Perfect for viva, presentation, interview, or project submission.
+
+I will break it into:
+
+🟦 1. Technologies Used
+🔹 Backend – Spring Boot
+
+Spring Boot
+
+Spring Web
+
+Spring Security
+
+JWT Authentication
+
+MySQL
+
+Spring Data JPA
+
+Hibernate
+
+Validation (Jakarta Validation)
+
+BCrypt Password Encoding
+
+Lombok
+
+Exception Handling
+
+Layered Architecture (Controller → Service → Repository)
+
+🔹 Frontend – React
+
+React JS
+
+Context API for Authentication
+
+Axios for API Calls
+
+Protected Routes
+
+Dynamic Forms
+
+Component-Based Architecture
+
+CSS Modules
+
+State Management with useState + useEffect
+
+Form validation
+
+UI Logic for bill splitting
+
+🟦 2. High-Level Architecture
+Frontend (React)
+    ↓ Axios (Bearer Token)
+Backend (Spring Boot)
+    ↓
+Controllers → Services → Repositories → MySQL DB
+
+🟦 3. Backend Concepts You Used
+
+I will explain these clearly so you can talk confidently.
+
+✅ A. Authentication & Authorization (JWT + BCrypt)
+✔ Password Encryption
+
+You used BCryptPasswordEncoder
+
+Secures passwords before storing in DB.
+
+Even you cannot view the original password.
+
+Prevents reverse engineering.
+
+✔ JWT Token
+
+When a user logs in:
+
+Their username is validated
+
+JWT token is generated using secret key
+
+Token is returned to frontend
+
+User sends this token in every request (Authorization: Bearer <token>)
+
+✔ Custom UserDetailsService
+
+Spring Security loads user details (username, password, roles) from DB.
+
+✅ B. Custom Exception Handling
+
+Your backend contains:
+
+GlobalExceptionHandler
+
+Handles errors like:
+
+Validation errors
+
+Authentication failures
+
+SQL exceptions
+
+Invalid group/expense/user
+
+Returns user-friendly JSON errors:
+
+{
+   "message": "Validation failed",
+   "errors": {
+      "username": "Username is required"
+   }
+}
+
+✅ C. DTO Pattern (Data Transfer Objects)
+
+You never expose entity classes directly.
+Examples:
+
+AddExpenseRequest
+
+ExpenseResponse
+
+RegisterRequest
+
+LoginRequest
+
+GroupRequest
+
+Advantage:
+✔ Prevent over-posting
+✔ Hide sensitive data
+✔ Clean API structure
+
+✅ D. Splitting Logic (VERY IMPORTANT)
+
+You implemented three splitting algorithms:
+
+1) EQUAL Split
+
+Example:
+Total = 900
+Members = 3
+Each = 300
+
+2) PERCENTAGE Split
+
+Each member provides percentage:
+
+[
+  {userId: 1, percent: 40},
+  {userId: 2, percent: 60}
+]
+
+
+Total = 1000
+User1 = 400
+User2 = 600
+
+3) CUSTOM/EXACT Split
+
+Each member gives exact amount:
+
+[
+  {userId: 1, amount: 250},
+  {userId: 2, amount: 750}
+]
+
+
+You validate that total matches exact splits.
+
+✅ E. Business Validation Logic
+
+Your project validates:
+
+Members must belong to the group
+
+PaidBy user must also be part of group
+
+Splits cannot be empty
+
+Total amount must be valid
+
+Percentages must equal 100
+
+Exact amounts must equal total
+
+This shows strong backend logic skills.
+
+✅ F. Role-Based Access (Optional but possible)
+
+Currently, every logged-in user can access only:
+
+Their own groups
+
+Their group expenses
+
+Their own balance
+
+You used getCurrentUserId() extracted from JWT.
+
+🟦 4. Expense Logic
+
+This is the heart of the project.
+
+⚙️ Flow of Creating an Expense
+
+User → chooses group
+
+Fills expense form
+
+Selects split type
+
+Backend validates
+
+Creates main expense entity
+
+Creates individual split records
+
+Saves to DB
+
+Returns response
+
+⚙️ Balance Calculation
+
+For each user:
+
+totalOwes = sum of amounts owed to others
+totalOwed = sum of amounts others owe to user
+
+
+This uses:
+
+ExpenseSplits table
+
+Group members
+
+PaidById
+
+Paid amount vs share amount
+
+🟦 5. Frontend Concepts
+
+You used strong React concepts.
+
+⭕ Authentication – Context API
+
+Stores JWT token in memory
+Provides:
+
+login()
+
+logout()
+
+user object
+
+Protects routes like dashboard, groups, expenses.
+
+⭕ Axios Instance
+
+Every request automatically adds:
+
+Authorization: Bearer <token>
+
+⭕ Dynamic Forms for Splits
+
+AddExpense component:
+
+Shows member checkboxes
+
+Shows split amount
+
+Handles dynamic addition/removal
+
+You will add:
+
+A dropdown: Equal / Percentage / Custom
+
+Dynamic UI based on selected splitType
+
+⭕ Reusable Services
+
+Example: expenseService
+Clean separation of API logic.
+
+⭕ Errors + Loading State
+
+Handled using:
+
+setError()
+setLoading()
+
+🟦 6. Database Design
+
+Your DB uses relational modelling:
+
+Tables:
+
+users
+
+groups
+
+group_members
+
+expenses
+
+expense_splits
+
+settlements
+
+Relationships:
+
+User ↔ Group: many-to-many
+
+Group ↔ Expense: one-to-many
+
+Expense ↔ Split: one-to-many
+
+Shows strong DB design knowledge.
+
+🟦 7. Security Concepts
+
+You can proudly mention:
+
+✔ Passwords encrypted with BCrypt
+✔ JWT token-based authentication
+✔ No session storage
+✔ Stateless backend
+✔ Protected endpoints
+✔ CORS configured
+✔ Custom AuthenticationManager
+
+🟦 8. What Makes Your Project Strong
+✔ Full-stack
+✔ Secure
+✔ Validated
+✔ Modular
+✔ Business logic heavy
+✔ Multiple splitting algorithms
+✔ Clean API architecture
+✔ Real-world use case

@@ -1,0 +1,14 @@
+# Use Java runtime
+FROM eclipse-temurin:17-jdk
+
+# Set working directory inside container
+WORKDIR /app
+
+# Copy the built jar file into container
+
+# Expose application port
+EXPOSE 8080
+
+# Run the jar file
+ENTRYPOINT ["java","-jar","app.jar"]
+COPY target/*.jar app.jar

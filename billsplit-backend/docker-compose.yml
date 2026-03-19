@@ -1,0 +1,26 @@
+version: "3.8"
+
+services:
+
+  mysql:
+    image: mysql:8
+    container_name: billsplit-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: "@Chinmay2708"
+      MYSQL_DATABASE: Billsplit
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  backend:
+    image: billsplit-backend
+    container_name: billsplit-backend
+    depends_on:
+      - mysql
+    ports:
+      - "8080:8080"
+
+volumes:
+  mysql-data:
